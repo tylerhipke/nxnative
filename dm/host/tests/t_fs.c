@@ -434,6 +434,17 @@ int main(void) {
         CHECK(read_fs("rom:\\data\\a", got, sizeof got) && !strcmp(got, "mod") && read_fs("rom:\\data\\c", got, sizeof got) && !strcmp(got, "xy"), "backslash paths reach the overlay folder and the image");
         h = 0; cnt = -1; CHECK(h_fs_OpenDirectory(&h, "rom:\\data", DIRMODE_DIR | DIRMODE_FILE) == RES_OK && h_fs_DirCount(&cnt, h) == RES_OK && cnt == 4, "and list the merged directory (%lld)", (long long)cnt); h_fs_CloseDirectory(h);
         unsetenv("DM_ROMFS_OVERLAY"); g_nmnt = 0;
+        {   // GreenKid-MV: mode subfolder and Potato preset in a RomFS overlay root (DM_ROMFS_OVERLAY <root>/handheld, <root>/potato-handheld)
+            char ro[1100], roh[1200], roph[1300]; snprintf(ro, sizeof ro, "%s/modeov", root); snprintf(roh, sizeof roh, "%s/handheld", ro); snprintf(roph, sizeof roph, "%s/potato-handheld", ro);
+            mkdir(ro, 0755); mkdir(roh, 0755); mkdir(roph, 0755);
+            snprintf(fn, sizeof fn, "%s/data", roh); mkdir(fn, 0755); snprintf(fn, sizeof fn, "%s/data/same", roh); put(fn, "normal");
+            snprintf(fn, sizeof fn, "%s/data", roph); mkdir(fn, 0755); snprintf(fn, sizeof fn, "%s/data/same", roph); put(fn, "potato");
+            setenv("DM_ROMFS_OVERLAY", ro, 1); unsetenv("DM_RES_PRESET");
+            CHECK(h_fs_MountRom("rom", NULL, 0) == RES_OK && read_fs("rom:/data/same", got, sizeof got) && !strcmp(got, "normal"), "the handheld overlay subfolder is used by default");
+            g_nmnt = 0; setenv("DM_RES_PRESET", "1", 1);
+            CHECK(h_fs_MountRom("rom", NULL, 0) == RES_OK && read_fs("rom:/data/same", got, sizeof got) && !strcmp(got, "potato"), "DM_RES_PRESET=1 serves potato-handheld/");
+            unsetenv("DM_RES_PRESET"); unsetenv("DM_ROMFS_OVERLAY"); g_nmnt = 0;
+        }
         {   // another program's RomFS by its index (Super Mario Bros. Wonder's Switch 2 program mounts its Switch 1 program's, index 0): romfs_programs/<index>.img beside DM_ROMFS
             char pd[1100], pd2[1100]; snprintf(pd, sizeof pd, "%s/romfs_programs", root); snprintf(pd2, sizeof pd2, "%s/progs", root); mkdir(pd, 0755); mkdir(pd2, 0755);
             int own = (int)(DM_GAME_PROGRAM_ID & 0xfff), other = own == 0 ? 1 : 0;
@@ -560,6 +571,28 @@ int main(void) {
             e[2].flags = 0; e[1].flags = IMG_ENT_DAMAGED; memcpy(img + 39, e, sizeof e); f = fopen(ip, "wb"); fwrite(img, 1, sizeof img, f); fclose(f);
             CHECK(!img_open(ip), "a damaged flag on a directory is refused");
             e[1].flags = 0; memcpy(img + 39, e, sizeof e);
+        }
+        printf("RomFS image: a .zs file that is not a zstd stream\n");   // /data/x.zs = a zstd frame's magic, /data/y.zs = zeros (Ocarina of Time's NUP: three textures begin with 12 KB of zeros)
+        {   uint8_t zimg[32 + 12 + 4 * 24 + 12] = {0}; uint64_t zhd[3] = {44, 4 * 24 + 12, 4};
+            img_ent ze[4] = {{1, 1, 0, 0, 0, 0}, {2, 2, 0, 4, 0, 0}, {32, 6, 4, 4, 1, 0}, {38, 6, 8, 4, 1, 0}};
+            memcpy(zimg, "DMROMFS1", 8); memcpy(zimg + 8, zhd, sizeof zhd); memcpy(zimg + 32, "\x28\xb5\x2f\xfd\x01\x02", 6); memcpy(zimg + 44, ze, sizeof ze); memcpy(zimg + 44 + sizeof ze, "datax.zsy.zs", 12);
+            char zip[1100]; snprintf(zip, sizeof zip, "%s/zs.img", root); FILE *zf = fopen(zip, "wb"); fwrite(zimg, 1, sizeof zimg, zf); fclose(zf);
+            g_nmnt = 0; setenv("DM_ROMFS", zip, 1); unsetenv("DM_ROMFS_OVERLAY"); CHECK(h_fs_MountRom("rom", NULL, 0) == RES_OK, "mount the image");
+            uint64_t zh; size_t zn = 0; char zb[8] = {0}; int32_t zt = -1;
+            CHECK(h_fs_OpenFile(&zh, "rom:/data/x.zs", MODE_READ) == RES_OK && h_fs_ReadFile(&zn, zh, 0, zb, 6) == RES_OK && zn == 6 && !memcmp(zb, "\x28\xb5\x2f\xfd", 4), "a zstd stream opens and reads"); h_fs_CloseFile(zh);
+            CHECK(h_fs_GetEntryType(&zt, "rom:/data/x.zs") == RES_OK && zt == ENT_FILE, "and is a file");
+            CHECK(h_fs_GetEntryType(&zt, "rom:/data/y.zs") == RES_PATH_NOT_FOUND, "a .zs file of zeros is not found by its entry type");
+            CHECK(h_fs_OpenFile(&zh, "rom:/data/y.zs", MODE_READ) == RES_PATH_NOT_FOUND && h_fs_OpenFile(&zh, "rom:/data/y.zs", MODE_READ) == RES_PATH_NOT_FOUND, "nor opens, also the second time");
+            CHECK(g_mnt[0].img->e[3].flags == (IMG_ENT_ZCHECKED | IMG_ENT_BADZSTD) && g_mnt[0].img->e[2].flags == IMG_ENT_ZCHECKED, "checked once each, in memory");
+            g_nmnt = 0;
+            // a substitute named for it (the profile's romfs_substitute, here DM_ROMFS_SUBST): served in its place, also when the check ran before (the flags stay)
+            setenv("DM_ROMFS_SUBST", "data/q.zs=data/x.zs data/y.zs=data/x.zs", 1); CHECK(h_fs_MountRom("rom", NULL, 0) == RES_OK, "mount again with a substitute");
+            memset(zb, 0, sizeof zb); zn = 0;
+            CHECK(h_fs_OpenFile(&zh, "rom:/data/y.zs", MODE_READ) == RES_OK && h_fs_ReadFile(&zn, zh, 0, zb, 8) == RES_OK && zn == 6 && !memcmp(zb, "\x28\xb5\x2f\xfd\x01\x02", 6), "the damaged file reads as its substitute"); h_fs_CloseFile(zh);
+            CHECK(h_fs_GetEntryType(&zt, "rom:/data/y.zs") == RES_OK && zt == ENT_FILE, "and is a file");
+            setenv("DM_ROMFS_SUBST", "data/y.zs=data/none.zs", 1);
+            CHECK(h_fs_OpenFile(&zh, "rom:/data/y.zs", MODE_READ) == RES_PATH_NOT_FOUND, "a substitute that is not in the image: not found");
+            unsetenv("DM_ROMFS_SUBST"); setenv("DM_ROMFS", ip, 1); g_nmnt = 0;
         }
         f = fopen(ip, "wb"); fwrite(img, 1, 39 + 50, f); fclose(f);   // cut off inside the index, as a copy stopped partway
         CHECK(!img_open(ip), "a cut-off image is refused");
