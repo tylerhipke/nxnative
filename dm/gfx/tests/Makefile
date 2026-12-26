@@ -172,11 +172,13 @@ NOT_RUN = t_host_stubs t_present_rescue_focus t_present_queue_front t_gpu_lost_f
 RUN_TESTS = $(filter-out $(NOT_RUN),$(basename $(sort $(wildcard t_*.c t_*.m))))
 check_t_%: t_%
 	$(RUN_ENV) ./$<
-.PHONY: run check_test_dmsh_pull check_test_tbdr_budget check_test_dmsh_ast_optimizer check_test_dmsh_native_functions
+.PHONY: run check_test_dmsh_pull check_test_dmsh_fetch_clamp check_test_tbdr_budget check_test_dmsh_ast_optimizer check_test_dmsh_native_functions
 run: $(RUN_TESTS)
-	@$(MAKE) --no-print-directory -j1 $(addprefix check_,$(RUN_TESTS)) check_test_dmsh_pull check_test_tbdr_budget check_test_dmsh_ast_optimizer check_test_dmsh_native_functions
+	@$(MAKE) --no-print-directory -j1 $(addprefix check_,$(RUN_TESTS)) check_test_dmsh_pull check_test_dmsh_fetch_clamp check_test_tbdr_budget check_test_dmsh_ast_optimizer check_test_dmsh_native_functions
 check_test_dmsh_pull:
 	python3 test_dmsh_pull.py
+check_test_dmsh_fetch_clamp:
+	python3 test_dmsh_fetch_clamp.py
 check_test_tbdr_budget:
 	DM_GAME=$(GAME) python3 test_tbdr_budget.py
 check_test_dmsh_ast_optimizer:
@@ -813,6 +815,13 @@ check_t_wline: RUN_ENV = MTL_DEBUG_LAYER=1
 t_vs_unit: t_vs_unit.m ../tools/dmsh_side.py ../tools/dmsh_pull.py ../tools/dmsh_pull.metal ../tools/dmsh_vin.py ../tools/dmsh_entry.py ../tools/dmsh_geometry.py
 	clang -O1 -g -Wall -fobjc-arc -o $@ t_vs_unit.m -framework Metal -framework Foundation
 check_t_vs_unit: RUN_ENV = MTL_DEBUG_LAYER=1
+t_fetch_clamp: t_fetch_clamp.m ../tools/dmsh_rewrite.py
+	clang -O1 -g -Wall -fobjc-arc -o $@ t_fetch_clamp.m -framework Metal -framework Foundation
+check_t_fetch_clamp: RUN_ENV = MTL_DEBUG_LAYER=1
+t_dispatch_clamp: $(OBJ_DIR)/t/t_dispatch_clamp.m.o $(MTL_T_OBJ)
+	clang $(CFLAGS) -fobjc-arc -o $@ $^ $(FW)
+.PHONY: check_t_dispatch_clamp
+check_t_dispatch_clamp: RUN_ENV = MTL_DEBUG_LAYER=1
 t_gpuarchiver: t_gpuarchiver.m ../nvn/nvn_gpuarchiver.h ../nvn/nvn_gpuarchiver.m
 	clang -O1 -g -Wall -fobjc-arc -o $@ t_gpuarchiver.m ../nvn/nvn_gpuarchiver.m -framework Foundation
 t_pso_archive: $(OBJ_DIR)/t/t_pso_archive.m.o $(OBJ_DIR)/up2/host/hle_lifecycle.c.o $(MTL_T_OBJ) | t_gpuarchiver

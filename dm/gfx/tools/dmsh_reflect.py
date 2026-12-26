@@ -105,6 +105,11 @@ def raster_facts(stage, src):
             aff[str(k)] = {'attr': attr[fx[0][0]], 'sx': fx[1], 'ox': fx[2], 'sy': fy[1], 'oy': fy[2]}
     return {'pos_attr': attr[m0[0]], 'pos_w': w, 'uv_from_attr': uv, 'uv_affine': aff, **scr}
 
+def fetch1d_names(msl, res):
+    """The 2D texture names whose slot the translator reads by 1D integer fetches as 2D rows (res "fetch1d", Program.cs RecordTexelFetch1D; a texture buffer may be bound there): fetch_clamp keeps them"""
+    f1 = set(res.get('fetch1d', ()))
+    return {nm for nm in re.findall(r'\btexture2d<\w+>\s+(\w+)', msl) if (decode_tex(nm) or (None,))[0] in f1} if f1 else set()
+
 def decode_tex(name):
     """fp_t_cb{slots}_{handle} / fp_t_tcb_{handle}: texture slot, sampler slot (Ryujinx TextureHandle encoding; c[2] handle table). Handle type 3 (SeparateConstantSamplerHandle) carries a constant
     sampler ID instead of a second offset, so only the first offset can name the texture (const_sampler gives the ID)"""
