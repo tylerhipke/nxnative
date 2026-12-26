@@ -15,6 +15,18 @@ FORBIDDEN_DIRS = {'romfs', 'exefs', 'romfs_overlay', 'romfs_overlay_mac', 'save'
 
 def publication_files(root):
     import os
+    # In a Git checkout, use Git's own view: tracked and untracked files that .gitignore does
+    # not exclude, so local build outputs (dm/host/gen, binaries) and private game files stay out.
+    try:
+        r = subprocess.run(['git', '-C', str(root), 'ls-files', '-z', '-co', '--exclude-standard'], capture_output=True, check=True)
+        names = [os.fsdecode(n) for n in r.stdout.split(b'\0') if n]
+        if names:
+            for name in names:
+                p = Path(root) / name
+                if p.is_file() or p.is_symlink(): yield p
+            return
+    except (OSError, subprocess.CalledProcessError):
+        pass
     for current, dirs, files in os.walk(root, followlinks=False):
         dirs[:] = sorted(d for d in dirs if d not in OMIT_DIRS)
         for name in sorted(files):
