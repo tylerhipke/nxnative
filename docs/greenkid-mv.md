@@ -64,6 +64,7 @@ Run on this machine while porting:
 - `make -C dm/gfx/tests GAME=0400486024DEC000 t_fetch_clamp` and `t_dispatch_clamp` with `MTL_DEBUG_LAYER=1` (23 and 30 checks).
 - `python3 dm/gfx/tests/test_dmsh_fetch_clamp.py` assertions pass; its three MSL compile subtests need the Metal Toolchain component (`xcrun metal`), which is not installed on this machine.
 - `python3 tools/check_content.py` and the publication unit tests.
+- `python3 tools/package_builder.py` built `dist/GreenKid-MV-0.3.0-preview-macOS-arm64.zip` (116 MB), the source ZIP, `SHA256SUMS.txt` and `CONTENT-CHECK.json`; the bundled launcher's `--self-check` and `codesign --verify --strict` passed.
 
 Not run here (no game dump and no Metal Toolchain): a full build or gameplay smoke test, the 42,847-shader rebuild required by the chain bump, and the experimental `DM_NVN_ISOLATE_TASK` route validation. Build with a real dump and re-test before treating the fork as release-ready.
 

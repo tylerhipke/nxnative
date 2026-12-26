@@ -59,7 +59,7 @@ Validation run on this branch:
 - Python: `dm/tools/tests/test_game_profile.py` (17), `test_settings.py` (6), `test_launcher_settings.py` (29), `test_env_switches.py` (1), `test_docs.py` (11), `tests/test_publication.py` (4) all pass.
 - Host: `make -C dm/host/tests GAME=0400486024DEC000 build/t_fs` → `t_fs` 344 checks, 0 failed; `make -C dm/host GAME=0400486024DEC000 dmhost` builds and `dmhost --check-tables` reports 743 names, 597 implemented.
 - GPU: `t_fetch_clamp` 23/23 and `t_dispatch_clamp` 30/30 with `MTL_DEBUG_LAYER=1`; `test_dmsh_fetch_clamp.py` assertions pass, 3 MSL compile subtests need the missing Metal Toolchain component (`xcrun metal`).
-- Content: `python3 tools/check_content.py` (6755 files, 3 pinned synthetic fixtures) and `--staged` pass.
+- Content/packaging: `python3 tools/check_content.py` (6276 files, 3 pinned synthetic fixtures) and `--staged` pass; `python3 tools/package_builder.py` built `dist/GreenKid-MV-0.3.0-preview-macOS-arm64.zip` and the source ZIP, with the bundled launcher `--self-check` and signature verification passing.
 
 Not run (no game dump, no Metal Toolchain): full 42,847-shader rebuild and pipeline archive/prebuild for chain `95a76cfd8245`, gameplay smoke tests, task-isolation hang route. The GreenKid GitHub workflow is kept at `tools/publication-workflow.yml` because the pushing token lacks GitHub's `workflow` scope for `.github/workflows/`.
 

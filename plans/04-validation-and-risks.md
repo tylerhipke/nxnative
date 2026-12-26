@@ -72,11 +72,12 @@ Executed on this machine (macOS, Apple silicon; no game dump, no Metal Toolchain
 - `python3 dm/tools/tests/test_docs.py` — 11 OK; `dm/tools/docs_symptoms.py --check` current; `docs/patches.py` regenerated with `res_presets` and `romfs_substitute` classified.
 - `python3 tools/check_content.py` and `--staged` — passed (3 pinned synthetic fixtures).
 - `python3 -m unittest discover -s tests -v` — 4 publication tests OK.
+- `python3 tools/package_builder.py` — built `dist/GreenKid-MV-0.3.0-preview-macOS-arm64.zip` (116 MB), source ZIP, `SHA256SUMS.txt`, `CONTENT-CHECK.json`; bundled launcher `--self-check` and `codesign --verify --strict` passed.
 - `make -C dm/host/tests GAME=0400486024DEC000 build/t_fs && (cd dm/host/tests && ./build/t_fs)` — 344 checks, 0 failed (includes mode/potato overlay and damaged `.zs` cases).
 - `make -C dm/host GAME=0400486024DEC000 dmhost` → links; `./dm/host/gen/0400486024DEC000/dmhost --check-tables` OK (743 names, 597 implemented).
 - `make -C dm/gfx/tests GAME=0400486024DEC000 t_fetch_clamp` and `t_dispatch_clamp`; run with `MTL_DEBUG_LAYER=1` — 23/23 and 30/30 checks.
 - `python3 dm/gfx/tests/test_dmsh_fetch_clamp.py` — assertions pass; 3 MSL compile subtests fail only because `xcrun metal` lacks the Metal Toolchain component.
 
-Blocked / not run here: full shader library rebuild for chain `95a76cfd8245` and pipeline prebuild, complete `dm/gfx/tests` and `dm/host/tests` suites, Mac app/gameplay smoke test, builder `--doctor` (needs the Metal Toolchain plus `xcodegen`/`glslang`), GUI packaging end-to-end and task-isolation hang-repro validation.
+Blocked / not run here: full shader library rebuild for chain `95a76cfd8245` and pipeline prebuild, complete `dm/gfx/tests` and `dm/host/tests` suites, Mac app/gameplay smoke test, builder `--doctor` (needs the Metal Toolchain plus `xcodegen`/`glslang`), opening the packaged builder window and building a game from a dump, and task-isolation hang-repro validation.
 
 Push caveat: adding `.github/workflows/publication.yml` was rejected by GitHub (`workflow` scope missing on the credential); the file is kept at `tools/publication-workflow.yml` and the same checks run locally.
