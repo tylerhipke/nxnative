@@ -42,6 +42,17 @@ shader_note	Ocarina of Time shaders
 # The game steps its time by a frame ratio, its base rate / its frame rate, whatever the frame took: frames longer than a vsync played in slow motion. The ratio takes the host's
 # frame step instead (MATCH_FRAME_STEP in patches.py, found by its function on any build that keeps it): 1 vsync at 60 fps, 2 when 60 does not hold, so game time = real time
 fps_target	60
+# A late frame is shown late rather than held a second vsync (the game still steps by the vsyncs that passed, so its speed stays right): on a MacBook Air M4 the bridge in Kokiri
+# Forest runs at about 52 fps this way (frame p50 19.5 ms), against a steady 30 with the hold; the launcher's Hold frames when late turns it back on
+fps_hold	off
 
 # ---- Graphics ----
 # As Tears of the Kingdom: the terrain's height, blend and hole maps are written by the CPU into textures after they are created. Without tex_dirty_upload they stay zero: holes in the ground and the wrong materials
+
+# ---- GreenKid-MV / kid-with-sword-remake additions ----
+# Handheld (1280x720 through the Normal overlay): the mode measured at ~60 fps on a MacBook Air M5; docked outdoors is posterized on some Macs (issue #1653)
+op_mode	handheld
+# The launcher's Resolution row (DM_RES_PRESET): Normal = romfs_overlay <mode>/, Potato = potato-<mode>/ (960x540 upscaled), graphics scale tier 2 (hle_oe.c gfx_scale)
+res_presets	on
+# Damaged RomFS .zs files (not a zstd stream) served as a substitute image file (hle_fs.c img_serve): <path>=<substitute> pairs, paths without a leading /
+romfs_substitute	Tex/CmnTex_Map_Soil_FairyFountain_Floor_D_Nrm.bntx.zs=Tex/Dummy_Flat_Normal_CmnTex_Chara_DetailMap_Nrm.bntx.zs Tex/Rock_WaterTemple_Gate_M_01_Nrm.bntx.zs=Tex/Dummy_Flat_Normal_CmnTex_Chara_DetailMap_Nrm.bntx.zs Tex/RBake_Scene_GanonStage_G_2_1_d0_t0.bntx.zs=Tex/Dummy_Flat_Normal_CmnTex_Chara_DetailMap_Nrm.bntx.zs
