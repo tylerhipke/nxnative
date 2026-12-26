@@ -103,6 +103,7 @@ void mtl_sub_set_reg_gen(uint64_t rg);                 // freeze submission regi
 
 uint64_t mtl_completed_fence(void);                 // Completed physical submissions, including CPU-visible post effects
 uint64_t mtl_last_fence(void);                       // Fence value of the most recent submit (0 = never submitted)
+void mtl_fence_report(uint64_t fence);              // a SyncWait timed out: where the fence stands against what was committed and what the GPU completed
 uint64_t mtl_active_fence(void);                     // Highest committed or currently encoding submission fence
 uint64_t mtl_gpu_write_fence_since(uint64_t lo, uint64_t len, uint64_t since);   // Highest GPU-write fence > since overlapping [lo, lo+len) (UINT64_MAX if queued in open CB; submit thread only)
 int mtl_gpu_write_pending_range(uint64_t lo, uint64_t len);   // 1 when a queued or in-flight GPU write overlaps [lo, lo+len) (conservative off submit thread)
