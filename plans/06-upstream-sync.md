@@ -47,3 +47,11 @@ git rebase main
 - Keep `LICENSE`, `AUTHORS.md`, `CREDITS.md`, `THIRD_PARTY_NOTICES.md`, `LICENSES/` and per-file notices intact when combining trees.
 - Never commit game dumps, keys, translated game shader libraries, pipeline archives from a real dump, saves or personal logs; keep the publishable/private boundary from both projects (see GreenKid `tools/check_content.py` and nxnative `.gitignore`).
 - GreenKid's `CREDITS.md` is explicit that the builder UI/publication checks/packaging are GreenKid additions and that upstream fixes remain upstream's work; preserve that honesty in the fork's README.
+
+## Current sync state (2026-12-26)
+
+- Remotes in the working clone: `origin` = `https://github.com/tylerhipke/nxnative`, `upstream` = `https://github.com/seedds/nxnative`, `greenkid` = `https://github.com/adi0900/GreenKid-MV`.
+- `main` mirrors upstream `6a16c02bae6e`; `greenkid-merge` carries the ported commits listed in [README](README.md#current-state-2026-12-26).
+- `UPSTREAM-REVISION` is `greenkid-merge-6a16c02bae6e` (the builder's engine snapshot key); update it and `VERSION` when rebasing. The shader chain on this branch is `95a76cfd8245`.
+- `tools/publication-workflow.yml` holds GreenKid's CI definition; enable it by copying to `.github/workflows/publication.yml` with a workflow-scoped token.
+- Rebase notes: if upstream has landed a feature ported here, drop the fork commit. Watch especially for upstream equivalents of `DM_NVN_DISPATCH_CLAMP`, `DM_NVN_GPU_WATCHDOG`, `DM_NVN_ISOLATE_TASK`, `fetch_clamp`, and the resolution preset keys; after any `dmsh_*` change regenerate `dm/gfx/nvn/dmsh_chain.h` and schedule the full shader/pipeline rebuild.

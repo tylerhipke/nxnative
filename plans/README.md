@@ -1,11 +1,11 @@
 # nxnative-fork — plan for nxnative `main` + GreenKid-MV features
 
-This repository is a **planning fork** of [seedds/nxnative](https://github.com/seedds/nxnative) whose goal is a single branch carrying both:
+This fork of [seedds/nxnative](https://github.com/seedds/nxnative) carries one branch, `greenkid-merge`, combining:
 
 - current upstream nxnative fixes and updates, and
 - the GreenKid-MV / kid-with-sword-remake additions that upstream does not have.
 
-Status: **planning only**. No engine source is vendored here yet; these markdown files record the analysis, decisions, work items, estimates and validation gates needed to build the fork branch.
+Status (2026-12-26): **ported and pushed** on fork `tylerhipke/nxnative`, branch `greenkid-merge`, based on upstream `main` `6a16c02bae6e`. The engine, shader, builder and doc ports are committed; the full 42,847-shader rebuild, gameplay smoke tests and optional CPU-cache ports remain. See [Current state](#current-state-2026-12-26) below.
 
 ## Baselines inspected
 
@@ -38,8 +38,36 @@ Status: **planning only**. No engine source is vendored here yet; these markdown
 - `plans/05-dry-run-and-conflict-inventory.md` — exact dry-run numbers, per-file conflict counts, commands to reproduce.
 - `plans/06-upstream-sync.md` — keeping the fork current with nxnative `main` and attribution/licence notes.
 
+## Current state (2026-12-26)
+
+Remote layout in the working clone (`/Users/tylerhipke/Resources/git/nxnative-fork`): `origin` = `tylerhipke/nxnative`, `upstream` = `seedds/nxnative`, `greenkid` = `adi0900/GreenKid-MV` (reference only).
+
+Commits on `greenkid-merge` (all pushed to `origin`):
+
+| Commit | Subject |
+|---|---|
+| `b02c111e` | Add GreenKid-MV + nxnative merge plans |
+| `c52ee07d` | profile: add GreenKid-MV resolution presets and Ocarina profile defaults |
+| `9527617e` | fs: add GreenKid-MV mode/potato RomFS overlays and damaged .zs substitution |
+| `f2614479` | nvn: port GreenKid-MV GPU watchdog, indirect dispatch clamp and task isolation |
+| `36e60824` | shaders: port GreenKid-MV fetch_clamp rewrite and chain bump |
+| `6ddf5692` | builder: port GreenKid-MV local builder, publication checks and credits |
+| `cef17b01` | docs: merge GreenKid-MV notes, symptoms, reference entries and builder guide |
+
+Validation run on this branch:
+
+- Python: `dm/tools/tests/test_game_profile.py` (17), `test_settings.py` (6), `test_launcher_settings.py` (29), `test_env_switches.py` (1), `test_docs.py` (11), `tests/test_publication.py` (4) all pass.
+- Host: `make -C dm/host/tests GAME=0400486024DEC000 build/t_fs` → `t_fs` 344 checks, 0 failed; `make -C dm/host GAME=0400486024DEC000 dmhost` builds and `dmhost --check-tables` reports 743 names, 597 implemented.
+- GPU: `t_fetch_clamp` 23/23 and `t_dispatch_clamp` 30/30 with `MTL_DEBUG_LAYER=1`; `test_dmsh_fetch_clamp.py` assertions pass, 3 MSL compile subtests need the missing Metal Toolchain component (`xcrun metal`).
+- Content: `python3 tools/check_content.py` (6755 files, 3 pinned synthetic fixtures) and `--staged` pass.
+
+Not run (no game dump, no Metal Toolchain): full 42,847-shader rebuild and pipeline archive/prebuild for chain `95a76cfd8245`, gameplay smoke tests, task-isolation hang route. The GreenKid GitHub workflow is kept at `tools/publication-workflow.yml` because the pushing token lacks GitHub's `workflow` scope for `.github/workflows/`.
+
+Not ported (see [03](03-port-work-items.md#status-2026-12-26)): CPU caches (`ubdc`, `ixc_range_disjoint`/`ixc_mesh_written`), chained-upscaler MetalFX (upstream has its own), `hle_thread.c` (`DM_WAKE_UNLOCKED`, already upstream), GK `romfs_overlay_mac` plumbing (upstream's `--romfs-overlay` is used).
+
 ## Next action
 
-1. Clone `seedds/nxnative` as the actual code fork (see `plans/02-merge-strategy.md`), attach GreenKid-MV as a second remote, and create the snapshot commit on top of `ab41d6a1`.
-2. Open the working branch from `main` and follow `plans/02-merge-strategy.md` and `plans/03-port-work-items.md` phase by phase.
-3. Do not use a raw `git merge` as the final branch: GreenKid has no upstream history, and most conflicts should be resolved by taking upstream and porting only the unique GreenKid pieces as separate commits.
+1. With a real Ocarina dump and the Metal Toolchain installed: run `bash scripts/greenkid_build.sh --doctor`, rebuild the shader library and pipeline archive for chain `95a76cfd8245`, and smoke-test on the Mac.
+2. Validate the experimental `DM_NVN_ISOLATE_TASK` on an M1/M2 hang-repro route if still needed; leave it off by default otherwise.
+3. Optional: audit and port the GreenKid CPU caches only if A/B measurement on upstream still shows a win.
+4. Periodically rebase `greenkid-merge` onto `upstream/main` per [06](06-upstream-sync.md); update `UPSTREAM-REVISION` and drop any port whose feature upstream has landed.

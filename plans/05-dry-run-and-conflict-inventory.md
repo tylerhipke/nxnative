@@ -88,3 +88,12 @@ Clean up afterwards: `rm -rf /tmp/gkmerge`.
 - Most conflicts are duplicates of upstream changes landed after 2026-11-10 (e.g. `hle_thread.c` vs PR #1466; `nvn_mtl.m` upscaler/`obj_is_tex`/`ubd_conflict`; `README`/docs prose). Resolve by taking upstream for those.
 - Only a minority of hunks correspond to unique GreenKid features (watchdog, dispatch clamp, task isolation, damaged-file substitution, presets, `fetch_clamp`, CPU caches).
 - The 106 hunk count is a textual lower bound, not a workload estimate: semantic/compile adaptation after the textual merge is the larger uncertainty.
+
+## Outcome (2026-12-26)
+
+The raw merge was not used to build the branch. The dry-run list was resolved by hand on `greenkid-merge` as small commits (see [README](README.md#current-state-2026-12-26)):
+
+- Upstream kept for `hle_thread.c`, the upscaler chain, `romfs_overlay` plumbing, `game.tsv` build rows and `draw_barriers`, and all upstream docs/tests.
+- Hand-ported: profile keys (`res_presets`, `romfs_substitute`), `hle_fs.c` overlay selection and `.zs` substitution, `hle_oe.c` `gfx_scale`, `nvn_mtl.m` watchdog/dispatch clamp, `nvn_geometry.inc` task isolation, `dmsh_*` `fetch_clamp`, `dm/gfx/tests` targets, `env_switches.tsv`/`player_env.h`, builder files and docs.
+- Dropped: CPU caches (`t_ubdc.m`, `t_ixc_ranges.m`) and GreenKid's `dm/mac` overlay plumbing.
+- New test wiring found while porting: `dm/tools/docs_patches.py` had to classify the new profile keys (`res_presets`, `romfs_substitute`) or `dm/tools/tests/test_docs.py` fails; `docs/agents/game-patches.md` is regenerated.

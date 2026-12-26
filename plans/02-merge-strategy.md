@@ -119,3 +119,11 @@ Resolve conflicts by file, preferring upstream where the feature is superseded a
 | 5 | Tests/docs merge, docs consistency tests, full regression/gameplay | `regress.py check`, smoke run in Ocarina |
 
 Estimates: see `03-port-work-items.md`.
+
+## Actual branch and outcome (2026-12-26)
+
+- Fork: `tylerhipke/nxnative`; remotes `origin` = `https://github.com/tylerhipke/nxnative`, `upstream` = `https://github.com/seedds/nxnative`, `greenkid` = `https://github.com/adi0900/GreenKid-MV` (reference only).
+- Branch: `greenkid-merge` from upstream `main` `6a16c02bae6e`, pushed to `origin`; PR link: <https://github.com/tylerhipke/nxnative/pull/new/greenkid-merge>.
+- Commits: `b02c111e` plans, `c52ee07d` profile/presets, `9527617e` fs overlays + damaged `.zs`, `f2614479` nvn watchdog/dispatch clamp/task isolation, `36e60824` fetch_clamp + chain bump, `6ddf5692` builder/publication/attribution, `cef17b01` docs.
+- Deviations from the plan: `fetch_clamp` (P2) and task isolation (P2) were ported; CPU caches (P2) were skipped; the GreenKid publication workflow is stored at `tools/publication-workflow.yml` because pushing `.github/workflows/` needs the `workflow` scope; the builder uses upstream's `--romfs-overlay` flag instead of GreenKid's auto-detect patch in `mac_app()`; the watchdog uses upstream's `cbs_fly_report` instead of a new `wk_note`/`wk_dump` ring; `DM_TEX_RELEASE` was dropped from the builder env (removed upstream).
+- Phase gates: phases 0–3 and the code part of phase 4–5 are done; the full chain `95a76cfd8245` shader rebuild, pipeline prebuild, gameplay smoke test and task-isolation validation remain for a machine with a game dump and Metal Toolchain.

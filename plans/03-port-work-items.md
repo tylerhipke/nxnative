@@ -180,3 +180,24 @@ Priority key: **P0** required; **P1** high value/low risk; **P2** optional/exper
 | **Full fidelity subtotal** | | **~40–70 h** |
 
 Unattended time: full shader rebuild (~30–60 min+) and pipeline archive/prebuild (~15–60 min with caches; longer cold) if `fetch_clamp`/chain tools change; Mac builds for builder packaging add minutes.
+
+---
+
+## Status (2026-12-26)
+
+Branch `greenkid-merge` on `tylerhipke/nxnative`, based on upstream `main` `6a16c02bae6e`.
+
+| Item | Status | Commit / note |
+|---|---|---|
+| P0 fork setup + snapshot + dry run | Done | Fork created (`tylerhipke/nxnative`); dry-run inventory kept in [05](05-dry-run-and-conflict-inventory.md); plans in `b02c111e` |
+| P1 builder/launcher/packaging | Done | `6ddf5692`: launcher, `tools/package_builder.py`, `check_content.py`, `copy_engine.py`, `tests/test_publication.py`, `scripts/greenkid_build.sh`, `scripts/oot_res_overlay.py`, attribution files. `greenkid_build.sh` adapted to upstream flags (`--romfs-overlay`, current profile line, no `DM_TEX_RELEASE`); workflow kept inactive at `tools/publication-workflow.yml` (push token lacks `workflow` scope) |
+| P1 resolution presets + profile values | Done | `c52ee07d`: `res_presets`, `op_mode handheld`, `fps_hold off`, `DM_RES_PRESET` settings row, `game.py` defines, `gfx_scale()` tier mapping |
+| P1 damaged `.zs` substitution | Done | `9527617e`: `romfs_substitute` parsing, `DM_GAME_ROMFS_SUBST`, `img_subst`/`img_serve`, `DM_ROMFS_ZSTD_CHECK`, `t_fs` cases |
+| P1 GPU watchdog + shader ring | Done (adapted) | `f2614479`: `DM_NVN_GPU_WATCHDOG` (default 4 s, exit 70), `mtl_fence_report` on long SyncWait expiry; uses upstream `cbs_fly_report` for the stuck submission's shaders instead of GreenKid's `wk_note`/`wk_dump` ring |
+| P1 indirect dispatch clamp | Done | `f2614479`: `dpc_clamp` in `ixc.metal`, `dpc_clamp_enc` in `nvn_mtl.m`, `DM_NVN_DISPATCH_CLAMP=0` off, `t_dispatch_clamp` 30 checks |
+| P1 tests/docs merge | Done (workflow exception) | `36e60824`, `cef17b01`: tests wired, `env_switches.tsv`/`player_env.h` regenerated, `docs/reference` + `symptoms.md` + `game-patches.md` regenerated via tools. `.github/workflows/publication.yml` not committed (stored at `tools/publication-workflow.yml`) |
+| P2 task isolation | Ported, untested in play | `f2614479`: `isolate_keys`/`isolate_cut` in `nvn_geometry.inc` adapted to upstream's mesh/task path; `DM_NVN_ISOLATE_TASK` off by default; no hang-repro route available here |
+| P2 `fetch_clamp` + chain bump | Done; rebuild pending | `36e60824`: `fetch_clamp` in `dmsh_rewrite.py` called from `dmsh_build.py`, `fetch1d_names` in `dmsh_reflect.py`, chain regenerated to `95a76cfd8245`, tests `t_fetch_clamp` (23) and `test_dmsh_fetch_clamp.py` |
+| P2 CPU cache audit/ports | Skipped | `ubdc`/`DM_NVN_UBDC`, `ixc_range_disjoint`/`ixc_mesh_written`, attachment-read fast path and their tests (`t_ubdc.m`, `t_ixc_ranges.m`) not ported: upstream has its own `obj_is_tex`, `ubd_conflict` and mesh-write tracking; port only after an A/B win. `docs/reference/rendering.md` "Disjoint mesh writes…" and the game README "Indirect cache range extraction" notes were therefore not added |
+
+Other deliberate drops: `hle_thread.c` `DM_WAKE_UNLOCKED`/`sig_pend` (upstream PR #1466), chained-upscaler MetalFX (`UPSCALER_CHAIN_SOURCE`/`up_chain_dispatch`; upstream has its own `up_mfx` + `#NDSR@0x…`), GK `dm/mac/launcher.c`/`pack_app.py` `romfs_overlay_mac` plumbing (upstream `--romfs-overlay`), `draw_barriers game`, and GreenKid's older tests for dropped features.

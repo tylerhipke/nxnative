@@ -92,3 +92,7 @@ GreenKid-only files (drop in without conflicts on upstream `main`):
 - `launcher/`, `tests/`, `tools/`
 
 Files nxnative `main` has that GreenKid's publication snapshot excluded (keep upstream's): `.github/workflows/*` (other workflows), `docs/images/`.
+
+## Post-port status (2026-12-26)
+
+This analysis was made against upstream `6a16c02`. Branch `greenkid-merge` on `tylerhipke/nxnative` now carries the named additions: builder/publication files, resolution presets, mode/potato overlays, damaged `.zs` substitution, GPU watchdog, dispatch clamp, `fetch_clamp` and task isolation (off by default). CPU caches (`ubdc`, `ixc_range_disjoint`/`ixc_mesh_written`) were not ported; see [03](03-port-work-items.md#status-2026-12-26) for the per-item status.
