@@ -1,0 +1,11 @@
+# Python packages for the GreenKid-MV builder's private venv (scripts/greenkid_build.sh, Python 3.14).
+# Matches nxnative's pinned tool requirements (.github/requirements/tools.txt); backports.zstd is unnecessary on 3.14 (compression.zstd).
+capstone==5.0.9
+fonttools==4.68.0
+lz4==4.4.5
+nsz==5.0.0
+numpy==2.5.4
+pillow==13.0.0
+texture2ddecoder==1.0.6
+zbic==1.0.1.post1
+zstandard==0.25.0
