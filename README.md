@@ -6,6 +6,8 @@ It is not an emulator: the game's own code runs directly on the Apple chip, with
 
 [Games](#games) · [Community front ends](#community-front-ends) · [Requirements](#requirements) · [How to play](#how-to-play) · [Discussions](#discussions) · [For developers](#for-developers)
 
+> **GreenKid-MV fork:** this branch combines upstream nxnative `main` with the GreenKid-MV additions upstream lacks: Normal/Potato resolution presets, mode and `potato-<mode>` RomFS overlays, damaged `.zs` substitution, the GPU-fence watchdog, indirect dispatch clamp, `fetch_clamp`, task isolation and the local Mac builder. The builder is packaged with `python3 tools/package_builder.py` and documented in [docs/greenkid-mv.md](docs/greenkid-mv.md); what was ported, left out and how it was validated is in [plans/](plans/README.md) and [CREDITS.md](CREDITS.md).
+
 ## Games
 
 Browse the community [Game Compatibility List](https://heyflorin.github.io/nx-game-list/) ([source](https://github.com/heyflorin/nx-game-list)) to filter games by platform and status or check your own games folder against the expected updates.

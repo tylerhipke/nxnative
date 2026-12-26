@@ -785,6 +785,20 @@ Games read this count as a position in their own command memory and size their h
 - **Check:** `t_nvn` (section 6a) checks never-fenced `ALREADY_SIGNALED`, pre-submit `CommandBufferFenceSync` → `FAILED` across zero/finite/infinite timeouts, `nvnQueueWaitSync` on an unsubmitted recorded sync without stalling, post-submit `CONDITION_SATISFIED`/`ALREADY_SIGNALED`, and re-recording over a `fenced == 3` sync. On Kingdom Come: Deliverance's 3D main menu (Apple M6, 60 fps), corruption dropped from 26/31 frames to 0/31 with unchanged frame/submit timing.
 - **Found on:** [Kingdom Come: Deliverance - Royal Edition](../../dm/games/0100650018FE0000/README.md) (issue #4278). **Open:** reporter retest on iPad Pro M4 outdoors/town gameplay still awaited.
 
+### The GPU watchdog and GPU-written dispatch counts
+
+- **Symptom:** the Mac's WindowServer freezes minutes after a game stalls; the GPU stays at 100% with no game process alive.
+- **Cause:** a Metal command buffer that never completes is not reclaimed at exit. Seen with:
+  - an indirect dispatch whose GPU-written counts were garbage (billions of threadgroups);
+  - a kernel that never ends.
+- **Fix** (GreenKid-MV, ported to this fork):
+  - `DM_NVN_GPU_WATCHDOG` (seconds, default 4; `=0` turns it off) starts a watchdog thread at the first commit (`nvn_mtl.m` `gpu_watchdog_note`, `gpu_watchdog_main`). When the oldest committed fence has not completed within the limit it logs `[RED] GPU watchdog: fence N committed ... has not completed`, names that submission's shaders and indirect-dispatch counts through upstream's `cbs_fly_report`, and exits with status 70 so no more work queues behind it. Committed Metal work cannot be cancelled; this only keeps a hang from growing.
+  - A GPU-written indirect dispatch count whose total exceeds 2^22 threadgroups (`DPC_MAXTOTAL`) makes that dispatch draw nothing; all other dispatches pass unchanged (`DM_NVN_DISPATCH_CLAMP=0` turns it off). The clamp runs the `dpc_clamp` kernel (`dm/gfx/msl/ixc.metal`) into the frame arena before the dispatch (`nvn_mtl.m` `dpc_clamp_enc`).
+  - A SyncWait of a second or more that expires logs `[RED] nvnSyncWait: ...` and `[RED] SyncWait timed out on fence N: committed M, completed K, last commit error E` (`hle_nvn.c` `sync_expired` → `mtl_fence_report`; fence ≤ committed means the GPU did not finish).
+  - **Task isolation workaround** (`DM_NVN_ISOLATE_TASK`, off by default; `=1` = the default list `a5288d0a6c4971fd`, `=<keys>` = those task shaders, unset or `=0` off): `nvn_geometry.inc` `isolate_keys()` / `isolate_cut()` puts each draw of the listed task shaders in a command buffer of its own (`lc_land`, `rp_flush`, `rp_end`, `ubd_land`, forced cut via `g_cut_copy` / `sub_cut`), logging `task isolation (DM_NVN_ISOLATE_TASK): ...` and a count every 20,000 draws. It is a workaround for the M1/M2 hang, not a fix, and was ported from GreenKid-MV's experimental PR #1842 branch; it was not run in play on this branch.
+- **Check:** `make -C dm/gfx/tests GAME=<id> check_t_dispatch_clamp` (30 checks with Metal validation) covers the clamp; the watchdog and task isolation were not run in gameplay on this branch (`DM_NVN_GPU_WATCHDOG=0`, `DM_NVN_ISOLATE_TASK=0` disable them).
+- **Found on:** Orbitals (`040004F027560000`) and PRAGMATA (not in the games table), from GreenKid-MV.
+
 ### The game's SyncWait wakes on the GPU's own signal of its fence
 
 - **Symptom:** the frame's blocking SyncWait on its newest fence wakes about 0.26–0.29 ms after the GPU end (M2 Max; the wait ledger, `DM_NVN_WAITS=1`), on the critical path of every frame.
